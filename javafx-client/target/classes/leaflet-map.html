@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Crisis Management Map</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" 
+          crossorigin=""/>
+    <style>
+        body { 
+            margin: 0; 
+            padding: 0; 
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        #map { 
+            /* Full height of the WebView container */
+            height: 100vh; 
+            width: 100%; 
+        }
+        /* ... (Popup and Incident Styles are unchanged) ... */
+        .leaflet-popup-content-wrapper {
+            border-radius: 8px;
+        }
+        .incident-popup {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            max-width: 280px;
+        }
+        .incident-title {
+            font-weight: bold;
+            color: #e74c3c;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+        .incident-details {
+            font-size: 13px;
+            color: #555;
+            line-height: 1.5;
+        }
+        .status-verified {
+            color: #27ae60;
+            font-weight: bold;
+        }
+        .status-pending {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
+    <script>
+        console.log('Initializing Leaflet map...');
+        
+        // Initialize map centered on Delhi, India
+        var map = L.map('map', {
+            center: [28.6139, 77.2090],
+            zoom: 11,
+            zoomControl: true
+        });
+        
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+        
+        // Global variables
+        var incidents = [];
+        var markers = [];
+        var markerGroup = L.layerGroup().addTo(map);
+        
+        // 💡 CRITICAL ADDITION: Function called by JavaFX to fix the size/zoom issue.
+        function refreshMapSize() {
+            console.log('Refreshing map size via invalidateSize()');
+            if (map) {
+                map.invalidateSize();
+            }
+        }
+        
+        // Function to create custom marker icon
+        function createMarkerIcon(verified) {
+            var color = verified ? '#27ae60' : '#e74c3c';
+            var symbol = verified ? '✓' : '!';
+            
+            return L.divIcon({
+                className: 'custom-div-icon',
+                html: `<div style="
+                    background-color: ${color};
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 50%;
+                    border: 3px solid white;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 16px;
+                    font-weight: bold;
+                    color: white;
+                    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                ">${symbol}</div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 15],
+                popupAnchor: [0, -15]
+            });
+        }
+        
+        // Function to add incident marker
+        function addIncident(incident) {
+            try {
+                var lat = parseFloat(incident.latitude);
+                var lng = parseFloat(incident.longitude);
+                
+                if (isNaN(lat) || isNaN(lng)) {
+                    console.error('Invalid coordinates:', incident.latitude, incident.longitude);
+                    return;
+                }
+                
+                var icon = createMarkerIcon(incident.verified);
+                var marker = L.marker([lat, lng], { icon: icon });
+                
+                var statusClass = incident.verified ? 'status-verified' : 'status-pending';
+                var statusText = incident.verified ? '✅ Verified' : '⏳ Pending';
+                var reportedTime = incident.reportedAt ? new Date(incident.reportedAt).toLocaleString() : 'Unknown';
+
+                var popupContent = `
+                    <div class="incident-popup">
+                        <div class="incident-title">🚨 Incident #${incident.id}</div>
+                        <div class="incident-details">
+                            <strong>Reporter:</strong> ${incident.reporter || 'Anonymous'}<br>
+                            <strong>Description:</strong> ${incident.description || 'No description'}<br>
+                            <strong>Status:</strong> <span class="${statusClass}">
+                                ${statusText}
+                            </span><br>
+                            <strong>Confidence:</strong> ${Math.round((incident.confidence || 0) * 100)}%<br>
+                            <strong>Location:</strong> ${lat.toFixed(4)}, ${lng.toFixed(4)}<br>
+                            <strong>Time:</strong> ${reportedTime}
+                        </div>
+                    </div>
+                `;
+                
+                marker.bindPopup(popupContent);
+                markerGroup.addLayer(marker);
+                markers.push(marker);
+                incidents.push(incident);
+                
+            } catch (error) {
+                console.error('Error adding incident marker:', error);
+            }
+        }
+        
+        // Function to clear all markers
+        function clearIncidents() {
+            try {
+                markerGroup.clearLayers();
+                markers = [];
+                incidents = [];
+            } catch (error) {
+                console.error('Error clearing markers:', error);
+            }
+        }
+        
+        // Function to fit map to show all markers
+        function fitMapToMarkers() {
+            try {
+                if (markers.length > 0) {
+                    var group = new L.featureGroup(markers);
+                    map.fitBounds(group.getBounds().pad(0.1)); 
+                } else {
+                    map.setView([28.6139, 77.2090], 11);
+                }
+            } catch (error) {
+                console.error('Error fitting map:', error);
+            }
+        }
+        
+        // Wait for map to be fully loaded
+        map.whenReady(function() {
+            console.log('Leaflet map is ready!');
+            
+            // 🚀 Initial call to fix sizing when the map is first displayed in the WebView
+            map.invalidateSize(); 
+
+            // Add a test marker to verify map is working
+            setTimeout(function() {
+                addIncident({
+                    id: 'test',
+                    reporter: 'System Test',
+                    latitude: 28.6139,
+                    longitude: 77.2090,
+                    description: 'Test marker to verify map functionality',
+                    verified: false,
+                    confidence: 0.8,
+                    reportedAt: new Date().toISOString()
+                });
+            }, 1000);
+        });
+        
+        // Global flag for JavaFX
+        window.mapReady = true;
+    </script>
+</body>
+</html>

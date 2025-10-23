@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Crisis Management Map</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body { margin: 0; padding: 0; }
+        #map { height: 100vh; width: 100%; }
+        .incident-popup {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            max-width: 250px;
+        }
+        .incident-title {
+            font-weight: bold;
+            color: #e74c3c;
+            margin-bottom: 5px;
+        }
+        .incident-details {
+            font-size: 12px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize map centered on Delhi
+        var map = L.map('map').setView([28.6139, 77.2090], 12);
+        
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        var incidents = [];
+        var markers = [];
+        
+        // Function to add incident marker
+        function addIncident(incident) {
+            console.log('Adding incident:', incident);
+            
+            // Create custom icon based on verification status
+            var iconHtml = incident.verified ? 
+                '<div style="background: #27ae60; color: white; border-radius: 50%; width: 25px; height: 25px; display: flex; align-items: center; justify-content: center; font-size: 12px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);">✓</div>' :
+                '<div style="background: #e74c3c; color: white; border-radius: 50%; width: 25px; height: 25px; display: flex; align-items: center; justify-content: center; font-size: 12px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);">!</div>';
+            
+            var icon = L.divIcon({
+                className: 'custom-incident-marker',
+                html: iconHtml,
+                iconSize: [25, 25],
+                iconAnchor: [12, 12]
+            });
+            
+            var marker = L.marker([incident.latitude, incident.longitude], {icon: icon})
+                .bindPopup(`
+                    <div class="incident-popup">
+                        <div class="incident-title">🚨 Incident #${incident.id}</div>
+                        <div class="incident-details">
+                            <strong>Reporter:</strong> ${incident.reporter || 'Anonymous'}<br>
+                            <strong>Description:</strong> ${incident.description}<br>
+                            <strong>Status:</strong> ${incident.verified ? '✅ Verified' : '⏳ Pending'}<br>
+                            <strong>Confidence:</strong> ${Math.round(incident.confidence * 100)}%<br>
+                            <strong>Location:</strong> ${incident.latitude.toFixed(4)}, ${incident.longitude.toFixed(4)}
+                        </div>
+                    </div>
+                `)
+                .addTo(map);
+            
+            markers.push(marker);
+            incidents.push(incident);
+            
+            console.log('Marker added successfully. Total markers:', markers.length);
+        }
+        
+        // Function to clear all markers
+        function clearIncidents() {
+            console.log('Clearing', markers.length, 'markers');
+            markers.forEach(marker => {
+                try {
+                    map.removeLayer(marker);
+                } catch(e) {
+                    console.error('Error removing marker:', e);
+                }
+            });
+            markers = [];
+            incidents = [];
+            console.log('All markers cleared');
+        }
+        
+        // Function to update incidents (called from JavaFX)
+        function updateIncidents(incidentList) {
+            clearIncidents();
+            incidentList.forEach(incident => addIncident(incident));
+            fitMapToMarkers();
+        }
+        
+        // Function to fit map to all markers
+        function fitMapToMarkers() {
+            if (markers.length > 0) {
+                var group = new L.featureGroup(markers);
+                map.fitBounds(group.getBounds().pad(0.1));
+            } else {
+                // Default view if no markers
+                map.setView([28.6139, 77.2090], 12);
+            }
+        }
+        
+        // Function to focus on specific incident
+        function focusIncident(incidentId) {
+            var incident = incidents.find(i => i.id == incidentId);
+            if (incident) {
+                map.setView([incident.latitude, incident.longitude], 16);
+                var marker = markers.find(m => 
+                    m.getLatLng().lat == incident.latitude && 
+                    m.getLatLng().lng == incident.longitude
+                );
+                if (marker) marker.openPopup();
+            }
+        }
+        
+        // Initialize map ready flag
+        window.mapReady = true;
+        console.log('Map initialized and ready for incidents');
+        
+        // Add sample incident for testing
+        addIncident({
+            id: 1,
+            reporter: 'Test User',
+            latitude: 28.6139,
+            longitude: 77.2090,
+            description: 'Sample incident for testing',
+            verified: false,
+            confidence: 0.8,
+            reportedAt: new Date().toISOString()
+        });
+        
+        // Notify JavaFX that map is ready
+        if (window.javaFXReady) {
+            window.javaFXReady();
+        }
+    </script>
+</body>
+</html>

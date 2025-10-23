@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Urban Crisis Management System</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link href="/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-danger fixed-top">
+    <div class="container">
+      <a class="navbar-brand" href="#">
+        <i class="fas fa-shield-alt me-2"></i>
+        Urban Crisis Management
+      </a>
+      <div class="navbar-nav ms-auto">
+        <span class="navbar-text">
+          <i class="fas fa-circle text-success me-1"></i>
+          System Online
+        </span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <div class="container mt-5 pt-4">
+    <!-- Hero Section -->
+    <div class="row mb-5">
+      <div class="col-12">
+        <div class="hero-section text-center p-5 rounded">
+          <h1 class="display-4 text-white mb-3">
+            <i class="fas fa-exclamation-triangle me-3"></i>
+            Emergency Response Center
+          </h1>
+          <p class="lead text-white mb-4">Report emergencies instantly and get immediate assistance</p>
+          <button id="sos" class="btn btn-warning btn-lg pulse-btn">
+            <i class="fas fa-phone me-2"></i>
+            TRIGGER SOS ALERT
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-5">
+      <div class="col-md-4">
+        <div class="card stat-card border-0 shadow-sm">
+          <div class="card-body text-center">
+            <i class="fas fa-exclamation-circle fa-3x text-danger mb-3"></i>
+            <h5 class="card-title">Active Incidents</h5>
+            <h2 class="text-danger" id="activeCount">0</h2>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card stat-card border-0 shadow-sm">
+          <div class="card-body text-center">
+            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+            <h5 class="card-title">Verified Reports</h5>
+            <h2 class="text-success" id="verifiedCount">0</h2>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card stat-card border-0 shadow-sm">
+          <div class="card-body text-center">
+            <i class="fas fa-clock fa-3x text-warning mb-3"></i>
+            <h5 class="card-title">Response Time</h5>
+            <h2 class="text-warning">< 5min</h2>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Incidents Section -->
+    <div class="row">
+      <div class="col-12">
+        <div class="card border-0 shadow">
+          <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">
+              <i class="fas fa-list me-2"></i>
+              Recent Incidents
+            </h4>
+          </div>
+          <div class="card-body">
+            <div id="incidents-container">
+              <div class="text-center text-muted py-4" id="no-incidents">
+                <i class="fas fa-info-circle fa-2x mb-3"></i>
+                <p>No incidents reported yet</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div class="modal fade" id="successModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title">
+            <i class="fas fa-check-circle me-2"></i>
+            SOS Alert Sent
+          </h5>
+        </div>
+        <div class="modal-body">
+          <p>Your emergency alert has been successfully sent to the response team.</p>
+          <p><strong>Help is on the way!</strong></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-success" data-bs-dismiss="modal">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Crisis Management Map</title>
+    <style>
+        body { margin: 0; padding: 0; font-family: Arial, sans-serif; background: #2c3e50; }
+        #map { 
+            height: 100vh; 
+            width: 100%; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .map-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 25% 25%, #ffffff10 2px, transparent 2px),
+                radial-gradient(circle at 75% 75%, #ffffff05 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+        .incident-marker { 
+            width: 25px; 
+            height: 25px; 
+            border-radius: 50%; 
+            border: 3px solid white;
+            position: absolute;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+        }
+        .incident-marker:hover {
+            transform: scale(1.2);
+        }
+        .verified { background: #27ae60; }
+        .pending { background: #e74c3c; }
+        .popup {
+            position: absolute;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 1000;
+            max-width: 250px;
+            border: 2px solid #3498db;
+        }
+        .popup-title {
+            font-weight: bold;
+            color: #e74c3c;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        .popup-details {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.4;
+        }
+        .map-title {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        .incident-count {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body>
+    <div id="map">
+        <div class="map-container">
+            <div class="map-title">🗺️ Crisis Management Map</div>
+            <div class="incident-count" id="incidentCount">0 Incidents</div>
+        </div>
+    </div>
+    
+    <script>
+        let incidents = [];
+        let markers = [];
+        
+        function clearIncidents() {
+            console.log('Clearing incidents');
+            markers.forEach(marker => {
+                if (marker.parentNode) {
+                    marker.parentNode.removeChild(marker);
+                }
+            });
+            markers = [];
+            incidents = [];
+            updateIncidentCount();
+        }
+        
+        function addIncident(incident) {
+            console.log('Adding incident:', incident);
+            
+            const mapContainer = document.querySelector('.map-container');
+            const marker = document.createElement('div');
+            marker.className = `incident-marker ${incident.verified ? 'verified' : 'pending'}`;
+            marker.innerHTML = incident.verified ? '✓' : '!';
+            
+            // Simple positioning (you can enhance this with real coordinates)
+            const x = Math.random() * 80 + 10; // 10-90% of width
+            const y = Math.random() * 70 + 15; // 15-85% of height
+            
+            marker.style.left = x + '%';
+            marker.style.top = y + '%';
+            
+            // Create popup
+            const popup = document.createElement('div');
+            popup.className = 'popup';
+            popup.innerHTML = `
+                <div class="popup-title">🚨 Incident #${incident.id}</div>
+                <div class="popup-details">
+                    <strong>Reporter:</strong> ${incident.reporter || 'Anonymous'}<br>
+                    <strong>Description:</strong> ${incident.description}<br>
+                    <strong>Status:</strong> ${incident.verified ? '✅ Verified' : '⏳ Pending'}<br>
+                    <strong>Confidence:</strong> ${Math.round(incident.confidence * 100)}%<br>
+                    <strong>Location:</strong> ${incident.latitude.toFixed(4)}, ${incident.longitude.toFixed(4)}
+                </div>
+            `;
+            
+            // Add click handler
+            marker.addEventListener('click', function(e) {
+                // Hide all other popups
+                document.querySelectorAll('.popup').forEach(p => p.style.display = 'none');
+                
+                // Position and show this popup
+                popup.style.left = (e.pageX + 10) + 'px';
+                popup.style.top = (e.pageY - 10) + 'px';
+                popup.style.display = 'block';
+            });
+            
+            // Hide popup when clicking elsewhere
+            document.addEventListener('click', function(e) {
+                if (!marker.contains(e.target) && !popup.contains(e.target)) {
+                    popup.style.display = 'none';
+                }
+            });
+            
+            mapContainer.appendChild(marker);
+            mapContainer.appendChild(popup);
+            
+            markers.push(marker);
+            incidents.push(incident);
+            
+            updateIncidentCount();
+            console.log('Incident added. Total:', incidents.length);
+        }
+        
+        function updateIncidentCount() {
+            const count = incidents.length;
+            const activeCount = incidents.filter(i => !i.verified).length;
+            document.getElementById('incidentCount').textContent = 
+                `${count} Incidents (${activeCount} Active)`;
+        }
+        
+        function fitMapToMarkers() {
+            console.log('Fitting map to markers');
+            // Simple implementation - could be enhanced
+        }
+        
+        // Initialize
+        console.log('Simple map initialized');
+        
+        // Add sample incident
+        setTimeout(() => {
+            addIncident({
+                id: 1,
+                reporter: 'Test User',
+                latitude: 28.6139,
+                longitude: 77.2090,
+                description: 'Sample incident for testing',
+                verified: false,
+                confidence: 0.8
+            });
+        }, 1000);
+    </script>
+</body>
+</html>
